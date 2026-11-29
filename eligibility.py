@@ -1,179 +1,230 @@
 
 import re
 from bs4 import BeautifulSoup
+from urllib.parse import urlparse
 
-
-ECE_KEYWORDS = [
-    "ece",
-    "electronics",
-    "electrical",
-    "embedded",
-    "vlsi",
-    "semiconductor",
-    "hardware",
-    "firmware",
-    "pcb",
-    "telecommunication",
-    "telecom",
-    "rf engineer",
-    "fpga",
-    "asic",
-    "instrumentation",
-    "automation",
-    "robotics",
-    "iot",
-    "graduate engineer",
-    "engineering trainee",
-    "any engineering branch",
-    "any graduate",
-    "all branches",
-    "b.tech",
-    "btech",
-    "b.e."
-]
-
-FRESHER_KEYWORDS = [
-    "fresher",
-    "fresh graduate",
-    "new graduate",
-    "entry level",
-    "entry-level",
-    "graduate trainee",
-    "graduate engineer trainee",
-    "trainee",
-    "junior",
-    "apprentice",
-    "intern",
-    "2027",
-    "no experience",
-    "0-1 year",
-    "0 to 1 year",
-    "0-2 years"
-]
-
-SENIOR_KEYWORDS = [
-    "senior",
-    "principal",
-    "staff engineer",
-    "lead engineer",
-    "engineering manager",
-    "director",
-    "head of",
-    "architect"
-]
 
 INDIA_LOCATIONS = [
-    "india", "rajasthan", "gujarat",
-    "maharashtra", "karnataka", "delhi",
-    "haryana", "telangana", "tamil nadu",
-    "uttar pradesh", "madhya pradesh",
-    "kerala", "punjab", "odisha",
-    "west bengal", "andhra pradesh",
-    "jaipur", "kota", "udaipur",
-    "ahmedabad", "gandhinagar", "surat",
-    "vadodara", "indore", "bhopal",
-    "gurgaon", "gurugram", "noida",
-    "pune", "mumbai", "bangalore",
-    "bengaluru", "hyderabad", "chennai",
-    "kolkata", "kochi", "mysore",
-    "coimbatore", "chandigarh",
-    "lucknow", "nagpur", "bhubaneswar"
+    "india", "rajasthan", "jaipur", "kota",
+    "udaipur", "jodhpur", "ajmer", "alwar",
+    "bhiwadi", "neemrana", "bhilwara", "sikar",
+    "bikaner", "chittorgarh", "pali",
+    "delhi", "noida", "gurgaon", "gurugram",
+    "faridabad", "ghaziabad", "ahmedabad",
+    "gandhinagar", "vadodara", "surat",
+    "gujarat", "indore", "bhopal",
+    "pune", "mumbai", "nashik", "maharashtra",
+    "bangalore", "bengaluru", "karnataka",
+    "hyderabad", "telangana", "chennai",
+    "coimbatore", "tamil nadu", "kolkata",
+    "lucknow", "kanpur", "chandigarh",
+    "mohali", "kochi", "kerala", "mysore",
+    "visakhapatnam", "bhubaneswar",
+    "nagpur", "patna", "goa", "manesar",
+    "hosur", "tiruchirappalli"
 ]
 
-FOREIGN_LOCATIONS = [
-    "united states", "usa", "canada",
-    "united kingdom", "germany",
-    "australia", "singapore", "china",
-    "japan", "california", "new york",
-    "texas", "london", "san francisco"
+
+RAJASTHAN_LOCATIONS = [
+    "rajasthan", "kota", "udaipur",
+    "jodhpur", "ajmer", "alwar",
+    "bhiwadi", "neemrana", "bhilwara",
+    "sikar", "bikaner", "chittorgarh",
+    "pali", "barmer", "jaisalmer",
+    "beawar", "kishangarh"
+]
+
+
+ECE_ROLES = [
+    "electronics", "electronic", "ece",
+    "graduate engineer trainee",
+    "graduate engineering trainee",
+    "engineer trainee", "engineering trainee",
+    "embedded", "firmware", "hardware",
+    "vlsi", "semiconductor", "asic",
+    "fpga", "rtl", "pcb", "verification",
+    "physical design", "chip design",
+    "telecom", "rf engineer", "antenna",
+    "communication engineer", "network engineer",
+    "instrumentation", "automation", "robotics",
+    "iot", "plc", "scada", "electrical",
+    "testing engineer", "test engineer",
+    "quality engineer", "production engineer",
+    "maintenance engineer", "service engineer",
+    "field engineer", "design engineer",
+    "manufacturing engineer",
+    "technical support engineer",
+    "software engineer", "software developer",
+    "python developer", "data analyst",
+    "data scientist", "machine learning",
+    "ai engineer", "graduate trainee",
+    "apprentice", "technical trainee"
+]
+
+
+FRESHER_KEYWORDS = [
+    "fresher", "freshers", "fresh graduate",
+    "recent graduate", "entry level",
+    "entry-level", "graduate trainee",
+    "graduate engineer trainee",
+    "engineer trainee", "junior",
+    "intern", "internship", "apprentice",
+    "2027 batch", "2027 graduate",
+    "0-1 years", "0 to 1 years",
+    "0-2 years", "0 to 2 years",
+    "no experience"
+]
+
+
+SENIOR_ROLES = [
+    "senior", "principal", "staff engineer",
+    "manager", "director", "vice president",
+    "team lead", "technical lead",
+    "lead engineer", "head of",
+    "architect", "chief"
+]
+
+
+UNRELATED_ROLES = [
+    "account development representative",
+    "sales representative", "account executive",
+    "sales executive", "recruiter",
+    "hr executive", "human resources",
+    "content writer", "graphic designer",
+    "customer care", "telecaller",
+    "business development executive",
+    "digital marketing", "accountant"
 ]
 
 
 def contains_keyword(text, keywords):
 
-    return any(
-        re.search(
-            r"\b" + re.escape(keyword) + r"\b",
-            text
+    for keyword in keywords:
+
+        pattern = (
+            r"\b" + re.escape(keyword) + r"\b"
         )
-        for keyword in keywords
-    )
+
+        if re.search(pattern, text, re.IGNORECASE):
+            return True
+
+    return False
+
+
+def get_location_priority(location):
+
+    location = str(location or "").lower()
+
+    if contains_keyword(location, ["jaipur"]):
+        return 1
+
+    if contains_keyword(
+        location, RAJASTHAN_LOCATIONS
+    ):
+        return 2
+
+    if contains_keyword(
+        location, INDIA_LOCATIONS
+    ):
+        return 3
+
+    return 99
 
 
 def check_eligibility(job):
 
     title = str(job.get("title") or "").lower()
 
-    description = BeautifulSoup(
-        str(job.get("description") or ""),
-        "html.parser"
-    ).get_text(" ").lower()
-
     location = str(
         job.get("location") or ""
     ).lower()
 
-    text = title + " " + description
+    description = BeautifulSoup(
+        str(job.get("description") or ""),
+        "html.parser"
+    ).get_text(" ", strip=True).lower()
 
-    ece_match = contains_keyword(
-        text, ECE_KEYWORDS
+    full_text = title + " " + description
+
+    link = str(job.get("apply_link") or "")
+
+    # Remove invalid and dummy links
+
+    parsed = urlparse(link)
+
+    if (
+        parsed.scheme not in ["http", "https"]
+        or not parsed.netloc
+        or parsed.hostname in [
+            "example.com", "www.example.com"
+        ]
+    ):
+        return False, "Invalid application link"
+
+    # Only Indian locations
+
+    priority = get_location_priority(location)
+
+    if priority == 99:
+        return False, "India location not confirmed"
+
+    # Remove senior roles
+
+    if contains_keyword(title, SENIOR_ROLES):
+        return False, "Senior position"
+
+    # Remove unrelated jobs
+
+    if contains_keyword(title, UNRELATED_ROLES):
+        return False, "Unrelated job role"
+
+    # Check ECE and technical roles
+
+    relevant_role = contains_keyword(
+        title, ECE_ROLES
     )
 
-    fresher_match = contains_keyword(
-        text, FRESHER_KEYWORDS
+    ece_qualification = contains_keyword(
+        description,
+        [
+            "electronics and communication",
+            "electronics & communication",
+            "electronics engineering",
+            "ece",
+            "any engineering discipline",
+            "any engineering branch"
+        ]
     )
 
-    senior_match = contains_keyword(
-        title, SENIOR_KEYWORDS
+    if not relevant_role and not ece_qualification:
+        return False, "Not ECE relevant"
+
+    # Check fresher eligibility
+
+    fresher = contains_keyword(
+        full_text, FRESHER_KEYWORDS
     )
 
-    india_match = contains_keyword(
-        location, INDIA_LOCATIONS
+    experience = re.search(
+        r"(\d+)\s*(?:\+|[-–]\s*\d+)?"
+        r"\s*years?\s+(?:of\s+)?experience",
+        description
     )
 
-    foreign_match = contains_keyword(
-        location, FOREIGN_LOCATIONS
-    )
+    if experience:
 
-    # Exclude clearly foreign locations
-    if foreign_match and not india_match:
-        return "Not Eligible", "Foreign location"
+        minimum = int(experience.group(1))
 
-    # Exclude clearly senior-level roles
-    if senior_match and not fresher_match:
-        return "Not Eligible", "Senior-level role"
+        if minimum >= 2:
+            return False, "Experienced position"
 
-    # Check minimum experience requirements
-    experience = re.findall(
-        r"(?:minimum|min\.?|at least)\s+"
-        r"(\d+)\s*\+?\s*(?:years|year|yrs)",
-        text
-    )
+    if fresher and ece_qualification:
+        return True, "Likely ECE Fresher Eligible"
 
-    if experience and not fresher_match:
-        if all(int(year) >= 2 for year in experience):
-            return "Not Eligible", "Experience required"
+    if fresher:
+        return True, "Fresher - Branch Unconfirmed"
 
-    # Relevant ECE fresher opportunities
-    if ece_match and fresher_match and india_match:
-
-        return (
-            "Likely Eligible",
-            "ECE fresher role in India; verify batch"
-        )
-
-    # Keep potentially relevant opportunities
-    if ece_match or fresher_match:
-
-        return (
-            "Eligibility Unconfirmed",
-            "Check branch, batch or location"
-        )
-
-    return (
-        "Eligibility Unconfirmed",
-        "Insufficient eligibility information"
-    )
+    return True, "Eligibility Unconfirmed"
 
 
 def filter_jobs(jobs):
@@ -183,14 +234,27 @@ def filter_jobs(jobs):
 
     for job in jobs:
 
-        status, reason = check_eligibility(job)
+        eligible, reason = check_eligibility(job)
 
-        job["eligibility"] = status
+        job["eligibility"] = reason
+
         job["eligibility_reason"] = reason
 
-        if status == "Not Eligible":
-            rejected_jobs.append(job)
-        else:
+        job["priority"] = get_location_priority(
+            job.get("location")
+        )
+
+        if eligible:
             eligible_jobs.append(job)
+        else:
+            rejected_jobs.append(job)
+
+    # Jaipur first, Rajasthan second,
+    # remaining India third
+
+    eligible_jobs.sort(
+        key=lambda job: job["priority"]
+    )
 
     return eligible_jobs, rejected_jobs
+
